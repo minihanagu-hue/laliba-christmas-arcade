@@ -5,3 +5,16 @@
 @media(max-width:390px){.guoda-legend{grid-template-columns:105px 1fr}.guoda-legend>img{width:105px;max-width:105px}.legend-caption strong{font-size:24px}.legend-caption span{font-size:7px}.christmas-podium .winner-card{border-radius:9px;min-height:0}.winner-card.place-1{min-height:0}}
 
 .legend-caption{flex-wrap:wrap}.legend-caption .legend-level{color:#ffe5a0;background:#241b2e;border-color:#d3a658;font-size:10px;letter-spacing:0;white-space:nowrap}.legend-level b{font-size:15px;color:#ffd16d;margin-left:4px}@media(max-width:540px){.legend-caption{gap:5px}.legend-caption .legend-level{font-size:9px;padding:4px 6px}.legend-level b{font-size:13px}}
+/* 2026-12 pixel podium cards: hard edges, bevels and chunky shadows to match .pixel-button. */
+#christmasPodium .winner-card{--card-face:#f3cfe0;--card-light:#fff0f6;--card-dark:#5b2f4b;--card-accent:#c9578a;--card-ink:#39253c;border:4px solid var(--card-dark);border-radius:0;background:repeating-linear-gradient(90deg,var(--card-accent) 0 8px,var(--card-light) 8px 16px) 0 0/100% 8px no-repeat,repeating-linear-gradient(transparent 0 3px,#ffffff1f 3px 4px),var(--card-face);box-shadow:inset 4px 4px 0 var(--card-light),inset -4px -4px 0 #00000026,0 6px 0 var(--card-dark),5px 9px 0 #0d0a14;padding-top:26px;font-family:ui-monospace,'Courier New',monospace;color:var(--card-ink)}
+#christmasPodium .winner-card.place-1{--card-face:#f5d77c;--card-light:#fff5c6;--card-dark:#6e4a17;--card-accent:#d9962a;--card-ink:#3b2a12;padding-top:30px}
+#christmasPodium .winner-card.place-3{--card-face:#d8c7ea;--card-light:#f6efff;--card-dark:#43345c;--card-accent:#8c6fb5;--card-ink:#2d2440}
+#christmasPodium .winner-place{display:inline-block;padding:4px 7px;background:var(--card-dark);color:var(--card-light);font:700 9px/1.2 ui-monospace,'Courier New',monospace;letter-spacing:1px;box-shadow:2px 2px 0 #0003}
+#christmasPodium .christmas-avatar{border:4px solid var(--card-dark);border-radius:0;background:var(--card-light);box-shadow:0 0 0 3px var(--card-light),4px 4px 0 3px #0003}
+#christmasPodium .winner-character-badge{border:3px solid var(--card-dark);border-radius:0;background:var(--card-light);box-shadow:2px 2px 0 #0003}
+#christmasPodium :is(.character-title,.score-caption,.winner-detail,.winner-date){font-family:ui-monospace,'Courier New',monospace;color:var(--card-ink);opacity:.82}
+#christmasPodium .winner-name{font-family:ui-monospace,'Courier New',monospace;font-weight:700;color:var(--card-ink)}
+#christmasPodium .winner-score{font-family:ui-monospace,'Courier New',monospace;font-weight:800;color:var(--card-dark);text-shadow:3px 3px 0 var(--card-light)}
+#christmasPodium .place-1 .winner-score{color:#a03a2c}
+#christmasPodium .winner-card.vacant{border-style:dashed;box-shadow:inset 4px 4px 0 var(--card-light),0 6px 0 var(--card-dark)}
+@media(max-width:540px){#christmasPodium .winner-card{box-shadow:inset 3px 3px 0 var(--card-light),inset -3px -3px 0 #00000026,0 5px 0 var(--card-dark),3px 7px 0 #0d0a14;border-width:3px}}
