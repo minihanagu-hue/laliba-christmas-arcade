@@ -25,3 +25,5 @@ body.mobile-playing #sound#sound{position:fixed;z-index:40;top:max(7px,env(safe-
 body.mobile-playing #sound#sound::before{content:'♪';font:700 22px/1 ui-monospace,'Courier New',monospace;color:var(--pixel-ink)}
 body.mobile-playing #sound#sound[aria-pressed=false]::after{content:'';position:absolute;left:8px;right:8px;top:50%;height:4px;margin-top:-2px;background:#d8434a;box-shadow:0 0 0 2px #2b1418;transform:rotate(-45deg)}
 body.mobile-playing .cabinet-tools .actions{box-sizing:border-box;padding-left:50px;gap:6px}
+/* 2026-12 phone portrait: the larger D-pad reached the centred start key, so seat it in the pad's empty top-middle cell. */
+@media(max-width:900px) and (orientation:portrait){.control-start{top:calc(59px - var(--pad-size)/2);left:calc(max(12px,env(safe-area-inset-left,0px)) + 1.5*var(--pad-size) + 4px);transform:translateX(-50%);z-index:3}.control-start>span{margin-top:3px}}
