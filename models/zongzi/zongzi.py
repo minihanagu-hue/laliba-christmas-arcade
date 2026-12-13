@@ -255,64 +255,78 @@ def rice_gap(mats):
     return mesh_obj(bm, "RiceGap", mats, False)
 
 
-def tie_band(rng, cx, ang, mats, name, width=0.0045, thick=0.0006):
+def twisted_ribbon(pts, phis, width, thick, mats, name, closed, vo=0.0, taper=False):
+    """Ribbon along a 3D polyline whose width direction spins around the path
+    (phi radians at each point). Starts lying flat with width along X; edge-on
+    parts are lifted outward so the twist sits on top of the leaf, not inside."""
     bm = bmesh.new()
     uv = bm.loops.layers.uv.new()
-    n = 20
-    thetas = [2 * math.pi * j / n - math.pi / 2 for j in range(n)]
-    layers = []
-    for x in (cx - width / 2, cx + width / 2):
-        for off in (0.0007, 0.0007 + thick):
-            layers.append([bm.verts.new((x, *prof_point(t, W, H, off=off + rng.uniform(0, 0.0003)))) for t in thetas])
-    a0, a1, b0, b1 = layers
-    vo = rng.random()
-    for j in range(n):
-        k = (j + 1) % n
-        u0, u1 = j / n * 1.8, (j + 1) / n * 1.8
-        for quad, uvs in (((a1[j], a1[k], b1[k], b1[j]), ((u0, 0), (u1, 0), (u1, .3), (u0, .3))),
-                          ((b0[j], b0[k], a0[k], a0[j]), ((u0, .3), (u1, .3), (u1, 0), (u0, 0))),
-                          ((a0[j], a0[k], a1[k], a1[j]), ((u0, 0), (u1, 0), (u1, .02), (u0, .02))),
-                          ((b1[j], b1[k], b0[k], b0[j]), ((u0, .3), (u1, .3), (u1, .32), (u0, .32)))):
-            f = bm.faces.new(quad)
-            for lp, (a, b) in zip(f.loops, uvs):
+    n = len(pts)
+    P = [Vector(p) for p in pts]
+    dist = [0.0]
+    for i in range(1, n):
+        dist.append(dist[-1] + (P[i] - P[i - 1]).length)
+    rows = []
+    X = Vector((1, 0, 0))
+    for i in range(n):
+        if closed:
+            a, b = P[(i - 1) % n], P[(i + 1) % n]
+        else:
+            a, b = P[max(i - 1, 0)], P[min(i + 1, n - 1)]
+        T = (b - a).normalized()
+        sx = (X - T * X.dot(T)).normalized()
+        out = Vector((0, P[i].y, P[i].z - H / 2))          # away from the body axis
+        nr = (out - T * out.dot(T) - sx * out.dot(sx))
+        nr = nr.normalized() if nr.length > 1e-9 else T.cross(sx)
+        hw = width / 2 * ((1 - 0.55 * (i / (n - 1)) ** 2) if taper else 1)
+        ph = phis[i]
+        sd = sx * math.cos(ph) + nr * math.sin(ph)
+        td = -sx * math.sin(ph) + nr * math.cos(ph)
+        c = P[i] + nr * (abs(math.sin(ph)) * hw + (thick if math.cos(ph) < 0 else 0))
+        rows.append([bm.verts.new(c - sd * hw), bm.verts.new(c + sd * hw),
+                     bm.verts.new(c + sd * hw + td * thick), bm.verts.new(c - sd * hw + td * thick)])
+    vs = (0, .3, .3, 0)
+    total = dist[-1] + (P[0] - P[-1]).length
+    for i in range(n if closed else n - 1):
+        k2 = (i + 1) % n
+        r0, r1 = rows[i], rows[k2]
+        u0 = dist[i] / 0.06
+        u1 = (dist[k2] if k2 else total) / 0.06
+        for j in range(4):
+            k = (j + 1) % 4
+            f = bm.faces.new((r0[j], r0[k], r1[k], r1[j]))
+            for lp, (a, b) in zip(f.loops, ((u0, vs[j]), (u0, vs[k]), (u1, vs[k]), (u1, vs[j]))):
                 lp[uv].uv = (a, b + vo)
+    if not closed:
+        for r, rev in ((rows[0], True), (rows[-1], False)):
+            f = bm.faces.new(r[::-1] if rev else r)
+            for lp in f.loops:
+                lp[uv].uv = (dist[-1] / 0.06, vo)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    ob = mesh_obj(bm, name, mats, True)
+    return mesh_obj(bm, name, mats, True)
+
+
+def tie_band(rng, cx, ang, mats, name, width=0.0040, thick=0.0006, twists=2):
+    n = 56
+    thetas = [2 * math.pi * j / n - math.pi / 2 for j in range(n)]
+    pts = [(cx, *prof_point(t, W, H, off=0.0007 + rng.uniform(0, 0.0002))) for t in thetas]
+    ph0 = rng.uniform(0, math.pi)
+    # integer number of full turns so the loop closes; uneven pacing looks hand-tied
+    phis = [ph0 + 2 * math.pi * twists * j / n + 0.5 * math.sin(2 * math.pi * j / n * 3 + ph0)
+            for j in range(n)]
+    ob = twisted_ribbon(pts, phis, width, thick, mats, name, closed=True, vo=rng.random())
     ob.rotation_euler.z = math.radians(ang)
     return ob
 
 
-def strip_path(points, width, thick, mats, name, side=Vector((1, 0, 0)), vo=0.0):
-    """Flat ribbon along a 3D polyline (hanging tie ends)."""
-    bm = bmesh.new()
-    uv = bm.loops.layers.uv.new()
-    rows, dist = [], [0.0]
-    for i in range(1, len(points)):
-        dist.append(dist[-1] + (Vector(points[i]) - Vector(points[i - 1])).length)
-    for i, p in enumerate(points):
-        p = Vector(p)
-        a, b = Vector(points[max(i - 1, 0)]), Vector(points[min(i + 1, len(points) - 1)])
-        tan = (b - a).normalized()
-        s = (side - tan * side.dot(tan)).normalized()
-        nrm = tan.cross(s).normalized()
-        hw = width / 2 * (1 - 0.55 * (i / (len(points) - 1)) ** 2)
-        rows.append([bm.verts.new(p - s * hw), bm.verts.new(p + s * hw),
-                     bm.verts.new(p + s * hw + nrm * thick), bm.verts.new(p - s * hw + nrm * thick)])
-    vs = (0, .3, .3, 0)
-    for i in range(len(rows) - 1):
-        r0, r1 = rows[i], rows[i + 1]
-        for j in range(4):
-            k = (j + 1) % 4
-            f = bm.faces.new((r0[j], r0[k], r1[k], r1[j]))
-            u0, u1 = dist[i] / 0.06, dist[i + 1] / 0.06
-            for lp, (a, b) in zip(f.loops, ((u0, vs[j]), (u0, vs[k]), (u1, vs[k]), (u1, vs[j]))):
-                lp[uv].uv = (a, b + vo)
-    for r, rev in ((rows[0], True), (rows[-1], False)):
-        f = bm.faces.new(r[::-1] if rev else r)
-        for lp in f.loops:
-            lp[uv].uv = (dist[-1] / 0.06, vo)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return mesh_obj(bm, name, mats, True)
+def resample(pts, sub):
+    out = []
+    for i in range(len(pts) - 1):
+        a, b = Vector(pts[i]), Vector(pts[i + 1])
+        for k in range(sub):
+            out.append(tuple(a.lerp(b, k / sub)))
+    out.append(tuple(pts[-1]))
+    return out
 
 
 def hanging_end(rng, x0, xdrift, side, length):
@@ -369,8 +383,11 @@ def build(variant, seed):
     ends = [(-0.001, -0.016, +1, 0.55), (0.004, 0.014, +1, 0.70),
             (0.000, -0.012, -1, 0.60), (0.005, 0.020, -1, 0.75)]
     for i, (x0, dx, side, ln) in enumerate(ends):
-        parts.append(strip_path(hanging_end(rng, x0, dx, side, ln), 0.0042, 0.0005, tie,
-                                f"TieEnd{i}", side=Vector((1, 0, 0)), vo=rng.random()))
+        pts = resample(hanging_end(rng, x0, dx, side, ln), 4)
+        turns = rng.uniform(1.0, 1.6) * (1 if i % 2 else -1)
+        phis = [2 * math.pi * turns * (j / (len(pts) - 1)) ** 1.3 for j in range(len(pts))]
+        parts.append(twisted_ribbon(pts, phis, 0.0040, 0.0005, tie, f"TieEnd{i}",
+                                    closed=False, vo=rng.random(), taper=True))
 
     bpy.ops.object.select_all(action="DESELECT")
     for p in parts:
