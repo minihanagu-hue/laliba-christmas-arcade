@@ -1,6 +1,6 @@
 # 啦里吧部落・聖誕方塊祭
 
-原創聖誕街機風格的瀏覽器方塊遊戲。米白直立機台、金屬螢幕框、聖誕像素夜景與合成音效，支援鍵盤及能映射為鍵盤輸入的搖桿按鍵。
+原創聖誕街機風格的瀏覽器方塊遊戲。米白直立機台、金屬螢幕框、聖誕像素夜景與合成音效，支援鍵盤、手機觸控與 USB 搖桿／遊戲手把（Gamepad）。
 
 ## 立即遊玩
 
@@ -34,7 +34,20 @@
 | P | 暫停／繼續 |
 | R | 重新開始 |
 
-也提供畫面上的移動、旋轉、直落及 START 按鈕。實體搖桿需由控制板映射至對應鍵盤按鍵；原生 Gamepad 輸入尚未實作。
+也提供畫面上的移動、旋轉、直落及 START 按鈕。## USB 搖桿／遊戲手把
+
+用 USB 接上即可，不需驅動或額外軟體（Chrome、Edge、Firefox、Safari 皆支援 Gamepad）。Windows 建議 X_INPUT 模式，macOS 用 D_INPUT 模式；NS-002 這類搖桿同時按住「−」與「＋」5 秒切換。接上後按任一鍵，左下角會出現「搖桿已連線」。請勿開啟 TB（連發）。
+
+| 搖桿 | 動作 |
+|---|---|
+| 搖桿 ← → ↓ | 左右移動、加速下降（按住連續） |
+| 搖桿 ↑、A／Y（按鍵 0、3） | 旋轉 |
+| B／X（按鍵 1、2）、扳機 | 直接落下 |
+| L／R | 逆時針／順時針旋轉 |
+| ＋（Start） | 開始、暫停、繼續 |
+| −（Select）長按 1 秒 | 重新開始 |
+
+開局前按任一鍵，左下角會顯示該鍵的編號與對應動作，方便確認配置。
 
 ## 手機虛擬控制器
 
@@ -81,6 +94,7 @@ node tests/challenge.test.cjs
 node tests/portraits.test.cjs
 node tests/camera.test.cjs
 node tests/controls.test.cjs
+node tests/gamepad.test.cjs
 ```
 
 測試涵蓋限時結算、暫停續玩、重複結算防止、中斷排除、各時長獨立排行榜、舊紀錄相容及經典不限時。
@@ -97,6 +111,7 @@ node tests/controls.test.cjs
 
 - `index.html`：街機外觀與操作介面
 - `controls.js`、`mobile-controls.css`：手機方向鍵、雙圓鍵與長按／多指操作
+- `gamepad.js`：USB 搖桿／遊戲手把輸入，轉成遊戲既有的鍵盤指令
 - `game.js`：方塊、旋轉、碰撞、消行及計分
 - `challenge.js`：限時關卡與倒數
 - `portraits.js`、`portraits.css`：本機照片選擇、裁切、儲存與名次徽章
