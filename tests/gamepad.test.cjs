@@ -7,7 +7,8 @@ let pads=[];
 class KeyboardEvent{constructor(type,init){this.type=type;Object.assign(this,init)}}
 const el=()=>({hidden:false,textContent:'',dataset:{},setAttribute(){},append(){}});
 const badge=el();
-const document={hidden:false,head:{append(){}},body:{append(){}},createElement:t=>t==='div'?badge:el(),getElementById:id=>id==='status'?{textContent:status}:null,querySelector:s=>s==='dialog[open]'&&dialogOpen?{}:null};
+let opens=0,closes=0;const records={get open(){return dialogOpen}},ids={recordsDialog:records,recordsOpen:{click(){opens++;dialogOpen=true}},recordsClose:{click(){closes++;dialogOpen=false}}};
+const document={hidden:false,head:{append(){}},body:{append(){}},createElement:t=>t==='div'?badge:el(),getElementById:id=>id==='status'?{textContent:status}:ids[id]||null,querySelector:s=>s==='dialog[open]'&&dialogOpen?{}:null};
 const window={navigator:{getGamepads:()=>pads},addEventListener:(t,f)=>listeners[t]=f,dispatchEvent:e=>sent.push(e.code)};
 const ctx={window,document,KeyboardEvent,requestAnimationFrame:f=>{frames.push(f);return frames.length},setTimeout:()=>0,clearTimeout(){}};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'..','gamepad.js'),'utf8'),ctx);
@@ -30,6 +31,13 @@ press(1);run(300);assert.deepEqual(sent,['Space']);press(1,false);tick();sent.le
 press(4);tick();press(4,false);press(5);tick();press(5,false);tick();assert.deepEqual(sent,['KeyZ','KeyX']);sent.length=0;
 // "-" (button 8) restarts only after being held for one second.
 press(8);run(500);assert.equal(sent.length,0);run(600);assert.deepEqual(sent,['KeyR']);run(1500);assert.deepEqual(sent,['KeyR']);press(8,false);tick();sent.length=0;
+// Short "-" opens the records board; another short press closes it. No restart, no key events.
+status='遊戲進行中';press(8);run(200);press(8,false);tick();assert.equal(opens,1);assert(dialogOpen);assert.equal(sent.length,0);
+press(8);run(200);press(8,false);tick();assert.equal(closes,1);assert(!dialogOpen);assert.equal(sent.length,0);
+// HOME (16) toggles the board too, once per press.
+press(16);run(300);assert.equal(opens,2);press(16,false);tick();press(16);tick();assert.equal(closes,2);press(16,false);tick();
+// A long hold that restarted must not also open the board on release.
+press(8);run(1100);assert.deepEqual(sent,['KeyR']);press(8,false);tick();assert.equal(opens,2);sent.length=0;
 // Open dialogs (records, portrait) swallow stick input.
 dialogOpen=true;press(1);run(100);press(8);run(1500);assert.equal(sent.length,0);press(1,false);press(8,false);dialogOpen=false;tick();sent.length=0;
 // D_INPUT hat switch: only axes seen at the centred value (~1.29) count, so a resting trigger at -1 is not "up".
@@ -39,6 +47,7 @@ raw.axes[9]=0.714;tick();assert.deepEqual(sent,['ArrowLeft']);raw.axes[9]=1.2857
 raw.axes[9]=-0.428;tick();assert.deepEqual(sent,['ArrowRight']);raw.axes[9]=1.2857;tick();sent.length=0;
 // Before a round, the badge names the button pressed so the mapping can be checked.
 status='等待挑戰';raw.buttons[3].pressed=true;tick();assert(badge.textContent.includes('#3'));assert(badge.textContent.includes('旋轉'));raw.buttons[3].pressed=false;tick();
+raw.buttons[8].pressed=true;tick();assert(badge.textContent.includes('排行榜'));raw.buttons[8].pressed=false;tick();if(dialogOpen){ids.recordsClose.click()}
 // Unplugging stops polling.
 pads=[];tick();assert.equal(frames.length,0);
-console.log('PASS: gamepad connect badge, +/start-pause, held-direction repeat, analog axes, single-shot buttons, hold − to restart, dialog guard, D_INPUT hat switch, mapping hint, disconnect');
+console.log('PASS: gamepad connect badge, +/start-pause, held-direction repeat, analog axes, single-shot buttons, hold − to restart, short −/HOME toggle records, dialog guard, D_INPUT hat switch, mapping hint, disconnect');
